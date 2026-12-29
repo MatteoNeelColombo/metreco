@@ -150,21 +150,8 @@ def test_release_stops_when_the_tag_is_not_the_built_version(tag, published, tmp
 
 
 @needs_workflows
-@pytest.mark.parametrize("tag, final", [
-    ("v1.0.0", "true"), ("v12.3.45", "true"), ("v1.0.0a1", "false"), ("v1.0.0b2", "false"),
-    ("v1.0.0rc1", "false"), ("v1.0.0.dev1", "false"), ("v1.0.0.post1", "false"),
-    ("v1.0", "false"),
-])
-def test_release_takes_only_a_final_version_to_pypi(tag, final, tmp_path):
+def test_release_publishes_only_after_the_tests_and_the_build():
     jobs = workflow("release.yml")["jobs"]
-    [step] = [s for s in jobs["build"]["steps"] if s.get("id") == "release"]
-    output = tmp_path / "output"
-    subprocess.run(["bash", "-e", "-c", step["run"]], check=True,
-                   env={"GITHUB_REF_NAME": tag, "GITHUB_OUTPUT": str(output),
-                        "PATH": "/usr/bin:/bin"})
-    assert output.read_text() == f"final={final}\n"
-    assert jobs["build"]["outputs"] == {"final": "${{ steps.release.outputs.final }}"}
-    assert jobs["publish-pypi"]["if"] == "needs.build.outputs.final == 'true'"
-    assert jobs["publish-testpypi"]["if"] == "needs.build.outputs.final == 'false'"
-    assert "build" in jobs["publish-pypi"]["needs"]
-    assert "build" in jobs["publish-testpypi"]["needs"]
+    assert [name for name in jobs if name.startswith("publish")] == ["publish-pypi"]
+    assert set(jobs["publish-pypi"]["needs"]) == {"tests", "build"}
+    assert jobs["publish-pypi"]["environment"] == "pypi"
