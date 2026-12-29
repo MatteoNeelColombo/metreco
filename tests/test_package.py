@@ -76,7 +76,7 @@ def test_metadata_has_the_version_description_and_classifiers(distributions):
 def test_metadata_has_the_project_urls(distributions):
     metadata, _ = distributions
     urls = dict(line.split(", ", 1) for line in metadata.get_all("Project-URL"))
-    assert set(urls) == {"Homepage", "Source", "Documentation", "Issues", "Changelog"}
+    assert set(urls) == {"Homepage", "Source", "Documentation", "Issues"}
     assert all(url.startswith("https://") for url in urls.values())
 
 
@@ -84,7 +84,7 @@ def test_sdist_holds_the_top_level_files_and_nothing_hidden(distributions):
     _, files = distributions
     expected = {"LICENSE", "pyproject.toml", "src/metreco/__init__.py", "tests/test_package.py"}
     # the other top-level files, where the tree has them
-    expected |= {n for n in ("README.md", "CHANGELOG.md", "CITATION.cff") if (ROOT / n).is_file()}
+    expected |= {n for n in ("README.md", "CITATION.cff") if (ROOT / n).is_file()}
     assert expected <= files
     # hatchling always adds .gitignore
     assert [f for f in files if Path(f).name.startswith(".")] == [".gitignore"]

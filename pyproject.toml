@@ -41,7 +41,6 @@ Homepage = "https://github.com/MatteoNeelColombo/metreco"
 Source = "https://github.com/MatteoNeelColombo/metreco"
 Documentation = "https://github.com/MatteoNeelColombo/metreco/tree/main/docs"
 Issues = "https://github.com/MatteoNeelColombo/metreco/issues"
-Changelog = "https://github.com/MatteoNeelColombo/metreco/blob/main/CHANGELOG.md"
 
 [project.optional-dependencies]
 cpu = ["parallelproj-core>=3,<4"]
@@ -58,7 +57,7 @@ path = "src/metreco/__init__.py"
 
 [tool.hatch.build.targets.sdist]
 # names that do not exist yet are ignored
-only-include = ["src", "tests", "examples", "docs", "README.md", "LICENSE", "CHANGELOG.md", "CITATION.cff", "environment.yml"]
+only-include = ["src", "tests", "examples", "docs", "README.md", "LICENSE", "CITATION.cff", "environment.yml"]
 exclude = [".*"]
 
 [tool.hatch.build.targets.wheel]
