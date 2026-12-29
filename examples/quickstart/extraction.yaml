@@ -1,0 +1,50 @@
+# Quickstart, step 1: raw singles -> PET and Compton list modes.
+# Run from this folder: every path is relative to it.
+#   metreco extract -c extraction.yaml
+# data/raw_singles.root is a simulation of a back-to-back 511 keV point source at
+# the centre of the ring (47 343 singles).
+
+name: quickstart                   # label of this extraction
+
+outputs: [pet, cx]                 # list modes to write: pet, cx (Compton) or both
+
+# files and folders
+io:
+  raw_dir: data                    # folder with the raw singles (*.root)
+  pet_out: outputs/pet_listmode    # folder of the PET list mode
+  cx_out: outputs/compton_listmode # folder of the Compton list mode
+
+# the ring of the simulation
+scanner:
+  n_sectors: 12                    # number of detector modules
+  scanner_radius_mm: 110.0         # mm, ring axis to module centre (front face at 100)
+
+# what the detector measures
+noise:
+  energy_resolution: 0.12          # FWHM / energy at 511 keV of a single read alone
+  sc_blur_law: fixed               # fixed: the same energy sigma at every energy
+  sc_energy_sigma_keV: 0.0         # keV, that sigma; 0 = derived from energy_resolution
+  cluster_energy_sigma_keV: 12.0   # keV, sigma of a single that shares its submodule with another
+  timing_resolution_ns: 0.200      # ns, FWHM of the time of a single
+  doi_fwhm_sc_mm: 3.0              # mm, FWHM of the depth of a single alone in its submodule in its event
+  doi_fwhm_cluster_mm: 3.0         # mm, FWHM of the depth of a single that shares it with another
+  seed: 42                         # seed of all the random draws
+
+# which singles form an event
+event:
+  coincidence_window_ns: 1.5       # ns, largest gap between successive singles of one event
+  min_energy_keV: 50.0             # keV, smallest energy of a single of an SC or Compton event
+  E_i_keV: 511.0                   # keV, energy of the source photons
+  photopeak_halfwidth: 0.15        # fraction: each photon must be within E_i_keV * (1 -/+ this)
+  min_sector_gap: 2                # module steps between the two photons, at least (2: one module between)
+  only_two_crystals_in_submodule: true  # Compton: reject a submodule with a third single
+
+# choices of the reconstruction of the interactions
+policy:
+  doi_out_of_crystal: drop         # measured depth outside the crystal: drop the event
+  cx_vertex_order_accuracy: 1.0    # probability that the two Compton vertices are in time order
+  ic_method: probabilistic         # inter-crystal photon: pick one of the two crystals
+  ic_accuracy: 0.65                # probability of picking the crystal of the first interaction
+  include_double_ic: true          # keep events with two inter-crystal photons
+
+advanced: {}                       # overrides of other digitizer parameters (none)

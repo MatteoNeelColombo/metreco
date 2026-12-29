@@ -1,0 +1,53 @@
+# PET reconstruction of data measured with a two-head bench: two detector heads
+# facing each other and a source on a rotating plate. The list mode must first be
+# moved to the frame of the plate, which also writes the matching sensitivity:
+#
+#   metreco pet bench-geometry locate path/to/listmodes_per_position
+#   metreco pet bench-geometry correct path/to/listmodes_per_position \
+#       --C X Y --s S --out-dir path/to/corrected --sens-out path/to/sensitivity.h5
+#   metreco pet reconstruct -c pet_real_data.yaml
+#
+# Replace the three path/to/ entries. The image grid, the mask, psf_sigma_mm and
+# n_doi_bins are the defaults of `correct` and must agree with it.
+
+listmode_dir: path/to/corrected      # --out-dir of `correct`, with corrected.h5 only
+n_files: 0                           # use only the first N files; 0 = all
+
+# The bench is described as a ring of 12 module positions: each head sits on one
+# of them, according to the angle of the plate.
+n_sectors: 12                        # number of module positions
+scanner_radius_mm: 111.0             # mm, axis to module centre (front face 101, with light guide)
+crystals_per_sector_trans: 32        # crystals of a head across the ring
+# a head has one row of submodules along the axis, so half the crystals of a
+# full module; this also fixes how crystal identifiers are decoded
+crystals_per_sector_axial: 16
+# the outer ring of SiPMs of each submodule is switched off in the data, so the
+# sensitivity must leave out the same crystals (--outer of `correct`)
+outer_sipm_layers: 1
+# only heads facing each other can record: opposite positions are 6 apart. With
+# the moving head at 150 or 210 degrees too, use 5
+min_sector_gap: 6
+
+# image: voxels of 1 mm around the plate axis
+fov_mm: [120.0, 120.0, 51.0]         # mm, size of the image (x, y, z)
+image_shape: [120, 120, 51]          # voxels (x, y, z)
+fov_radius_mm: 30.0                  # mm, radius of the cylindrical mask
+fov_half_height_mm: 10.0             # mm, half length of the mask along z
+
+algorithm: osem                      # osem or bsrem
+n_iterations: 20                     # passes over all events
+n_subsets: 4                         # subsets of the events per iteration
+
+use_doi: true                        # place each end of a line at its measured depth
+n_doi_bins: 10                       # depth bins of the sensitivity
+psf_sigma_mm: 1.0                    # mm, sigma of the Gaussian resolution model
+
+sensitivity_path: path/to/sensitivity.h5  # --sens-out of `correct`
+randoms_path: ""                     # .npy with the randoms of each event; empty = none
+
+device: cuda                         # cuda, cpu or auto
+chunk_size: 5000000                  # lines per projector call (memory only)
+save_every: 5                        # iterations between saved images
+# A rerun replaces only the files listed in .metreco_run, which each run writes;
+# other files stay. A folder with files but without that list is refused.
+output_dir: path/to/reconstruction   # required

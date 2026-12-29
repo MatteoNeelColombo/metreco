@@ -1,0 +1,60 @@
+# Extraction of PET and Compton (CX) list modes from the raw singles of a
+# simulation. Paths are relative to the current directory.
+#
+#   metreco extract -c extraction.yaml --n-workers 8
+#
+# Every key outside `advanced` is required: nothing is filled in by default.
+# The analysis cuts of the Compton events (d_min, E1_max) belong to the
+# reconstruction configuration and are applied when it loads the list mode.
+
+name: my_extraction                # label of this extraction
+
+outputs: [pet, cx]                 # list modes to write: pet, cx (Compton) or both
+
+# files and folders
+io:
+  raw_dir: data/raw/sim/my_simulation  # folder with the raw singles (*.root)
+  pet_out: data/pet/listmodes/my_extraction  # folder of the PET list modes
+  cx_out: data/compton/listmodes/my_extraction  # folder of the Compton list modes
+
+# the ring of the simulation
+scanner:
+  n_sectors: 12                    # number of detector modules
+  scanner_radius_mm: 110.0         # mm, ring axis to module centre (front face at 100)
+
+# what the detector measures
+noise:
+  energy_resolution: 0.12          # FWHM / energy at 511 keV of a single read alone
+  # energy sigma of a single read alone: fixed (the same at every energy),
+  # inverse_square (grows as sqrt(511 keV / E)) or gate_inverse_square (GATE's
+  # InverseSquare: grows as sqrt(E / 511 keV))
+  sc_blur_law: fixed
+  sc_energy_sigma_keV: 0.0         # keV, that sigma; 0 = derived from energy_resolution
+  cluster_energy_sigma_keV: 12.0   # keV, sigma of a single that shares its submodule with another
+  timing_resolution_ns: 0.200      # ns, FWHM of the time of a single
+  doi_fwhm_sc_mm: 3.0              # mm, FWHM of the depth of a single alone in its submodule in its event
+  doi_fwhm_cluster_mm: 3.0         # mm, FWHM of the depth of a single that shares it with another
+  seed: 42                         # seed of all the random draws
+
+# which singles form an event
+event:
+  coincidence_window_ns: 1.5       # ns, largest gap between successive singles of one event
+  min_energy_keV: 50.0             # keV, smallest energy of a single of an SC or Compton event
+  E_i_keV: 511.0                   # keV, energy of the source photons
+  photopeak_halfwidth: 0.15        # fraction: each photon must be within E_i_keV * (1 -/+ this)
+  min_sector_gap: 2                # module steps between the two photons, at least (2: one module between)
+  only_two_crystals_in_submodule: true  # Compton: reject a submodule with a third single
+
+# choices of the reconstruction of the interactions
+policy:
+  # measured depth outside the crystal: drop (lose the event), clip (move it to
+  # the face) or truncate (draw from a Gaussian cut to the crystal)
+  doi_out_of_crystal: drop
+  cx_vertex_order_accuracy: 1.0    # probability that the two Compton vertices are in time order
+  # inter-crystal photon: probabilistic (one of the two crystals), centroid
+  # (energy-weighted position) or sc_only (discard these events)
+  ic_method: probabilistic
+  ic_accuracy: 0.65                # probability of picking the crystal of the first interaction
+  include_double_ic: true          # keep events with two inter-crystal photons
+
+advanced: {}                       # overrides of other digitizer parameters (none)

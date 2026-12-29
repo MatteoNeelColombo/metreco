@@ -1,0 +1,40 @@
+# Quickstart, step 2: PET reconstruction (list-mode OSEM) of the extracted events.
+# Run from this folder, after the extraction:
+#   metreco pet reconstruct -c pet.yaml
+
+listmode_dir: outputs/pet_listmode   # folder with the PET list modes (*.h5)
+n_files: 0                           # use only the first N files; 0 = all
+
+# the ring, as in the extraction
+n_sectors: 12                        # number of detector modules
+scanner_radius_mm: 110.0             # mm, ring axis to module centre
+crystals_per_sector_trans: 32        # crystals of a module across the ring
+crystals_per_sector_axial: 32        # crystals of a module along the axis
+
+# image: 41 x 41 x 41 voxels of 1 mm around the centre
+fov_mm: [41.0, 41.0, 41.0]           # mm, size of the image (x, y, z)
+image_shape: [41, 41, 41]            # voxels (x, y, z)
+fov_radius_mm: 16.0                  # mm, radius of the cylindrical mask
+fov_half_height_mm: 16.0             # mm, half length of the mask along z
+
+# algorithm
+algorithm: osem                      # osem or bsrem
+n_iterations: 10                     # passes over all events
+n_subsets: 8                         # subsets of the events per iteration
+
+# model
+use_doi: true                        # place each end of a line at its measured depth
+n_doi_bins: 5                        # depth bins of the sensitivity
+psf_sigma_mm: 1.0                    # mm, sigma of the Gaussian resolution model
+min_sector_gap: 2                    # module steps between the two ends of a line, at least (2: one module between)
+
+sensitivity_path: sensitivity/pet_sensitivity.h5  # shipped, computed from this file
+randoms_path: ""                     # .npy with the randoms of each event; empty = none
+
+# computation and output
+device: cpu                          # cpu, cuda or auto
+chunk_size: 5000000                  # lines per projector call (memory only)
+save_every: 5                        # iterations between saved images
+# A rerun replaces only the files listed in .metreco_run, which each run writes;
+# other files stay. A folder with files but without that list is refused.
+output_dir: outputs/pet              # required

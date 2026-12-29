@@ -1,0 +1,26 @@
+# GATE simulation of the 12-module ring (needs `pip install "metreco[sim]"`).
+#   metreco simulate -c simulation.yaml
+# Raw singles go to data/raw/sim/<name>/<name>_<run>_raw_singles.root under the
+# current directory. If output of a selected run exists, nothing runs without
+# --overwrite (simulate it again) or --skip-existing (keep it).
+
+name: my_simulation                  # name of the campaign and of its folder
+n_runs: 4                            # number of independent runs
+n_parallel: 4                        # runs at the same time (one process each)
+n_threads: 1                         # Geant4 threads of each run
+seed: 42                             # run i uses seed + i; "auto" = drawn by Geant4
+
+# point, point_gamma, gamma_line, line, cylinder, nema, nema_topi, sphere_line,
+# sphere_na22, sphere_na22_line, sphere_zr89 or sphere_zr89_line
+source_type: point
+# arguments of that source
+source_kwargs:
+  position_mm: [0.0, 0.0, 0.0]       # mm, position of the point (x, y, z)
+activity_bq: 1000000                 # Bq; for the nema sources, of the background
+duration_s: 1.0                      # s, simulated time of each run
+
+physics_list: null                   # Geant4 physics list; null = G4EmStandardPhysics_option4
+save_hits: false                     # also write every interaction (*_hits.root, large)
+
+n_sectors: 12                        # number of detector modules
+scanner_radius_mm: 110.0             # mm, ring axis to module centre

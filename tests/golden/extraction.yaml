@@ -1,0 +1,41 @@
+# Reference extraction: raw singles -> PET and Compton (CX) list modes.
+# Every path is relative to the repository root.
+name: golden
+
+outputs: [pet, cx]
+
+io:
+  raw_dir: examples/quickstart/data
+  pet_out: outputs/golden/pet_listmode
+  cx_out: outputs/golden/compton_listmode
+
+scanner:
+  n_sectors: 12
+  scanner_radius_mm: 110.0
+
+noise:
+  energy_resolution: 0.12          # FWHM at 511 keV, single-crystal events
+  sc_blur_law: fixed
+  sc_energy_sigma_keV: 0.0         # 0 = derived from energy_resolution at 511 keV
+  cluster_energy_sigma_keV: 12.0   # flat sigma on every single of a two-crystal cluster
+  timing_resolution_ns: 0.200      # FWHM
+  doi_fwhm_sc_mm: 3.0              # single-crystal events
+  doi_fwhm_cluster_mm: 3.0         # inter-crystal events and Compton vertices
+  seed: 42
+
+event:
+  coincidence_window_ns: 1.5
+  min_energy_keV: 50.0
+  E_i_keV: 511.0
+  photopeak_halfwidth: 0.15        # window on E1+E2: [434.35, 587.65] keV
+  min_sector_gap: 2
+  only_two_crystals_in_submodule: true
+
+policy:
+  doi_out_of_crystal: drop
+  cx_vertex_order_accuracy: 1.0    # physical ordering of the two vertices
+  ic_method: probabilistic
+  ic_accuracy: 0.65
+  include_double_ic: true
+
+advanced: {}

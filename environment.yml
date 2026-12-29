@@ -1,0 +1,14 @@
+# Conda environment with metreco for an NVIDIA GPU (CUDA 13) and the simulation
+# extra. Without such a GPU, use the "cuda12" or "cpu" extra instead of "cuda13".
+#
+#   conda env create -f environment.yml
+#   conda activate metreco
+name: metreco
+channels:
+  - conda-forge
+  - nodefaults
+dependencies:
+  - python=3.12
+  - pip
+  - pip:
+      - metreco[cuda13,sim]

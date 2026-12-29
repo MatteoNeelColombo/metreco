@@ -1,0 +1,108 @@
+name: tests
+
+# Tags are not listed under "push": release.yml calls this workflow for them.
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+  workflow_call:
+
+permissions:
+  contents: read
+
+concurrency:
+  # a literal prefix: in a called workflow, github.workflow is the caller's name,
+  # and sharing the caller's group would deadlock
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  OMP_NUM_THREADS: "4"
+  # CPU build of torch: installed before the package, so that pip keeps it
+  TORCH_INDEX: https://download.pytorch.org/whl/cpu
+
+jobs:
+  tests:
+    name: tests (Python ${{ matrix.python }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.12", "3.13", "3.14"]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: ${{ matrix.python }}
+          cache: pip
+          cache-dependency-path: pyproject.toml
+      - name: Install torch (CPU)
+        run: pip install torch torchvision --index-url "$TORCH_INDEX"
+      - name: Install the package
+        run: pip install ".[cpu,dev]"
+      - name: Run the tests
+        run: pytest -m "not gpu"
+
+  sim:
+    name: simulation extra
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      # Importing opengate_core downloads about 2 GB of Geant4 data unless this
+      # is set. No simulation runs here, so the data is not needed.
+      GATEONRTD: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: pyproject.toml
+      - name: Install torch (CPU)
+        run: pip install torch torchvision --index-url "$TORCH_INDEX"
+      - name: Install the package
+        run: pip install ".[cpu,sim]"
+      - name: Import OpenGATE
+        run: python -c "import opengate"
+      - name: Show the simulation command
+        run: metreco simulate --help
+
+  package:
+    name: quickstart from the wheel
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: pyproject.toml
+      - name: Build the sdist and the wheel
+        run: |
+          pip install build
+          python -m build
+      - name: Install the wheel in an empty environment
+        run: |
+          python -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install torch torchvision --index-url "$TORCH_INDEX"
+          wheel=$(ls dist/*.whl)
+          "$RUNNER_TEMP/venv/bin/pip" install "${wheel}[cpu]"
+      - name: Copy the quickstart and remove the sources
+        run: |
+          cp -r examples/quickstart "$RUNNER_TEMP/quickstart"
+          rm -rf src
+          echo "$RUNNER_TEMP/venv/bin" >> "$GITHUB_PATH"
+      - name: Extract the coincidences
+        run: |
+          cd "$RUNNER_TEMP/quickstart"
+          metreco extract -c extraction.yaml
+      - name: Reconstruct the PET image
+        run: |
+          cd "$RUNNER_TEMP/quickstart"
+          metreco pet reconstruct -c pet.yaml
+      - name: Reconstruct the Compton image
+        run: |
+          cd "$RUNNER_TEMP/quickstart"
+          metreco compton reconstruct -c compton.yaml

@@ -1,0 +1,14 @@
+cff-version: 1.2.0
+message: "If you use metreco, please cite it as below."
+title: metreco
+type: software
+version: 1.0.0
+license: MIT
+repository-code: "https://github.com/MatteoNeelColombo/metreco"
+authors:
+  - family-names: Colombo
+    given-names: Matteo Neel
+    affiliation: University of Milano-Bicocca
+  - family-names: Presotto
+    given-names: Luca
+    affiliation: University of Milano-Bicocca

@@ -1,0 +1,14 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+
+# Generated data and outputs (top level only)
+/data/
+
+# OS and editors
+.DS_Store
+.ipynb_checkpoints/

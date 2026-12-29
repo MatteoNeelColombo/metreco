@@ -1,0 +1,96 @@
+# Quickstart, step 3: Compton camera reconstruction (list-mode OSEM).
+# Run from this folder:
+#   metreco compton reconstruct -c compton.yaml
+# It does not need the extraction: data/compton_listmode.h5 is shipped.
+
+log_dir: outputs/compton/logs          # folder of the log files
+
+# events
+data:
+  file_name: data/compton_listmode.h5  # Compton list mode
+  E0: 511                              # keV, energy of the source photons
+  n_events: 10000000                   # most events used, counted after the cuts
+  d_min: 10.0                          # mm, smallest distance between the two vertices
+  E1_max: 250.0                        # keV, largest energy of the Compton (first) deposit
+  E1_min: null                         # keV, smallest energy of that deposit; null = no cut
+  ring_min: null                       # crystal rings between the vertices, at least; null = no cut
+  n_best: null                         # keep the N events with the narrowest cones; null = all
+  n_subsample: null                    # keep the first N events left by the cuts; null = all
+  max_ARM_sigma: 0.0                   # rad, largest predicted cone width, Doppler excluded; 0 = no cut
+
+# detector resolution assumed by the model
+resolutions:
+  sigma_planar_mm: 0.462               # mm, sigma of a vertex across the crystals (pitch / sqrt 12)
+  sigma_DOI_mm: 1.274                  # mm, sigma of the depth (3 mm FWHM)
+  sigma_E_keV: 12.0                    # keV, sigma of the energy of a deposit
+  doppler_C_LSO: 0.02294               # sigma of the electron momentum / (m_e c); only for single_gauss
+
+# image: 41 x 41 x 25 voxels of 2 mm around the centre
+volume:
+  volume_dimensions: [82.0, 82.0, 50.0]  # mm, size (x, y, z)
+  n_voxels: [41, 41, 25]                 # voxels (x, y, z)
+  volume_centre: [0, 0, 0]               # mm, centre of the image
+  mask_radius_mm: 40.0                   # mm, radius of the cylindrical mask
+
+# how the shipped sensitivity was computed (metreco compton sensitivity -c compton.yaml)
+sensitivity:
+  sensitivity_model: crystal_lattice   # sum over the pairs of crystals of a module
+  sub_E: 2                             # deg, step of the scattering angle
+  d_min: 10.0                          # mm, same cut as data.d_min
+  E1_max: 250.0                        # keV, same cut as data.E1_max
+  lm_min_e1_keV: 0.0                   # keV, smallest first deposit integrated; 0 = from 10 deg
+  lm_max_arm_sigma: 0.0                # rad, same cut as data.max_ARM_sigma; 0 = no cut
+  ring_min: 0                          # same cut as data.ring_min; 0 = no cut
+  # sampling of the crystals
+  lattice:
+    n_depth: 10                        # points along the depth of a crystal
+    cry_stride: 1                      # use every n-th crystal in each direction; 1 = all
+    angles_per_chunk: 6                # scattering angles computed at once (memory only)
+  # weight of the absorption of the scattered photon at the second vertex
+  second_hit:
+    enabled: true                      # apply that weight
+    solid_angle_power: 2               # it falls as 1 / distance^this
+    path_attenuation: false            # also attenuate along the path between the vertices
+    photoelectric: false               # false: total cross section; true: photoelectric only
+  save_dir: sensitivity                # folder where a recomputed sensitivity is written
+  file_name: compton_sensitivity.h5    # its name
+
+# reconstruction
+lm_algo:
+  algorithm: osem                      # osem, or mlem (which needs OSEM_n_subsets: 1)
+  first_iter: 0                        # first iteration; > 0 resumes from a saved image
+  last_iter: 20                        # last iteration, included
+  save_every: 5                        # iterations between saved images
+  OSEM_n_subsets: 10                   # subsets of the events per iteration
+  batch_size: 2000                     # events computed at once (memory only)
+  gamma: 1.0                           # step size; 1 = plain OSEM
+  cone_thickness: arm                  # cone width from the angular resolution of each event
+  # weight of a voxel on the cone
+  forward_model:
+    cos_power: 0                       # power of the cosine of incidence on the crystal
+    rho_power: 2                       # fall-off as 1 / distance^this from the first vertex
+    first_hit_attenuation: true        # attenuation in the crystal before the first vertex
+  maximum_cone_thickness: 3.141592653589793  # rad, half width where cones are cut; pi = no cut
+  voxel_integration: false             # average the cone over the voxel instead of its centre
+  arm_sigma_scale: 1.0                 # factor on the cone width
+  energy_kernel: beta                  # beta: width in angle; espace: width in energy
+  fixed_arm_sigma_deg: 0.0             # deg, one width for all events; 0 = per event
+  proj_impl: matmul                    # matmul (faster) or eager
+  penalty: null                        # prior: null, quadratic or relative_difference
+  beta: 0.0                            # strength of the prior; 0 = none
+  # additive background term
+  background:
+    enabled: false                     # off
+  tv: false                            # total variation denoising after each iteration
+  use_sensitivity: 1                   # 1 = divide by the sensitivity, 0 = uniform
+  sensitivity_file: sensitivity/compton_sensitivity.h5  # the sensitivity that is read
+  # A rerun with the same settings replaces the images in that folder; with other
+  # settings, or in a folder that holds something else, it is refused.
+  save_dir: outputs/compton/recon      # images go to save_dir/<list mode name>/save_file/
+  save_file: quickstart                # name of that folder
+
+# the ring of modules that recorded the events
+scanner:
+  n_sectors: 12                        # number of detector modules
+  scanner_radius_mm: 110.0             # mm, ring axis to module centre
+  crystal_length_mm: 20.0              # mm, depth of the crystals

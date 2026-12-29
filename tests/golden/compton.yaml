@@ -1,0 +1,126 @@
+# Reference Compton reconstruction. Paths are relative to the repository root.
+# Three OSEM updates (iterations 0 to 2): compton_it3.h5 is the image in iter.2.h5.
+log_dir: outputs/golden/compton/logs
+
+data:
+  file_name: tests/golden/compton_listmode.h5
+  E0: 511
+  n_events: 2000             # the first 2000 rows of the list mode
+  d_min: null                # no cut on the distance between the two vertices
+  E1_max: null               # no cut on the energy of the first deposit
+  max_ARM_sigma: 0.0
+
+resolutions:
+  sigma_planar_mm: 0.462
+  sigma_DOI_mm: 1.274
+  sigma_E_keV: 12.0
+
+volume:
+  volume_dimensions: [42.0, 42.0, 26.0]
+  n_voxels: [21, 21, 13]
+  volume_centre: [0, 0, 0]
+  mask_radius_mm: 20.0
+
+sensitivity:
+  sensitivity_model: crystal_lattice
+  sub_E: 20                  # angular step in degrees
+  lm_min_e1_keV: 0.0
+  lm_max_arm_sigma: 0.0
+  ring_min: 0
+  lattice: {n_depth: 2, cry_stride: 4, angles_per_chunk: 6}
+  second_hit: {enabled: true, solid_angle_power: 2, path_attenuation: false, photoelectric: false}
+  save_dir: outputs/golden/compton
+  file_name: compton_sensitivity.h5
+
+lm_algo:
+  algorithm: osem
+  first_iter: 0
+  last_iter: 2
+  save_every: 1
+  OSEM_n_subsets: 1
+  batch_size: 2000
+  gamma: 1.0
+  cone_thickness: arm
+  forward_model: {cos_power: 0, rho_power: 2, first_hit_attenuation: true}
+  maximum_cone_thickness: 3.141592653589793
+  voxel_integration: false
+  arm_sigma_scale: 1.0
+  energy_kernel: beta
+  fixed_arm_sigma_deg: 0.0
+  proj_impl: matmul
+  penalty: null
+  beta: 0.0
+  background: {enabled: false}
+  tv: false
+  use_sensitivity: 1
+  sensitivity_file: tests/golden/compton_sensitivity.h5
+  save_dir: outputs/golden/compton/recon
+
+cameras:
+  n_cameras: 12
+  common_attributes:
+    material: LYSO
+    size: [51.13, 51.13, 20.0]
+    frame_origin: [0, 0, 0]
+    crystal_pitch_mm: 1.6
+    n_crystals_per_submodule: 16
+  position_0:
+    Ox: [0, 0, 1]
+    Oy: [0, 1, 0]
+    Oz: [-1, 0, 0]
+    center: [100.0, 0.0, 0]
+  position_1:
+    Ox: [0, 0, 1]
+    Oy: [-0.5, 0.866025, 0]
+    Oz: [-0.866025, -0.5, 0]
+    center: [86.6025, 50.0, 0]
+  position_2:
+    Ox: [0, 0, 1]
+    Oy: [-0.866025, 0.5, 0]
+    Oz: [-0.5, -0.866025, 0]
+    center: [50.0, 86.6025, 0]
+  position_3:
+    Ox: [0, 0, 1]
+    Oy: [-1, 0, 0]
+    Oz: [0, -1, 0]
+    center: [0.0, 100.0, 0]
+  position_4:
+    Ox: [0, 0, 1]
+    Oy: [-0.866025, -0.5, 0]
+    Oz: [0.5, -0.866025, 0]
+    center: [-50.0, 86.6025, 0]
+  position_5:
+    Ox: [0, 0, 1]
+    Oy: [-0.5, -0.866025, 0]
+    Oz: [0.866025, -0.5, 0]
+    center: [-86.6025, 50.0, 0]
+  position_6:
+    Ox: [0, 0, 1]
+    Oy: [0, -1, 0]
+    Oz: [1, 0, 0]
+    center: [-100.0, 0.0, 0]
+  position_7:
+    Ox: [0, 0, 1]
+    Oy: [0.5, -0.866025, 0]
+    Oz: [0.866025, 0.5, 0]
+    center: [-86.6025, -50.0, 0]
+  position_8:
+    Ox: [0, 0, 1]
+    Oy: [0.866025, -0.5, 0]
+    Oz: [0.5, 0.866025, 0]
+    center: [-50.0, -86.6025, 0]
+  position_9:
+    Ox: [0, 0, 1]
+    Oy: [1, 0, 0]
+    Oz: [0, 1, 0]
+    center: [0.0, -100.0, 0]
+  position_10:
+    Ox: [0, 0, 1]
+    Oy: [0.866025, 0.5, 0]
+    Oz: [-0.5, 0.866025, 0]
+    center: [50.0, -86.6025, 0]
+  position_11:
+    Ox: [0, 0, 1]
+    Oy: [0.5, 0.866025, 0]
+    Oz: [-0.866025, 0.5, 0]
+    center: [86.6025, -50.0, 0]

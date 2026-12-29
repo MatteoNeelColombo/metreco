@@ -1,0 +1,71 @@
+# PET list-mode reconstruction at full size: the whole field of view of the
+# 12-module ring. Paths are relative to the current directory.
+#
+#   metreco pet sensitivity -c pet_osem.yaml -o data/pet/sensitivity/sens_160x160x52.h5
+#   metreco pet reconstruct -c pet_osem.yaml
+#
+# The sensitivity depends on the ring, the image grid, the mask, the depth and
+# resolution models and the pair selection: recompute it when they change.
+# Optional keys: source_type and source_kwargs (those of the simulation) add a
+# ground-truth image to the output folder; variants: holds named sets of keys,
+# chosen with --variant.
+
+# events
+listmode_dir: data/pet/listmodes/my_extraction  # folder with the PET list modes (*.h5)
+n_files: 0                           # use only the first N files; 0 = all
+
+# ring
+n_sectors: 12                        # number of detector modules
+scanner_radius_mm: 110.0             # mm, ring axis to module centre (front face at 100)
+crystals_per_sector_trans: 32        # crystals of a module across the ring
+crystals_per_sector_axial: 32        # crystals of a module along the axis
+crystals_per_sipm_trans: 2           # crystals per SiPM across the ring
+crystals_per_sipm_axial: 2           # crystals per SiPM along the axis
+outer_sipm_layers: 0                 # SiPM rings at the submodule edges left out of the sensitivity
+
+# image: voxels of 1 mm
+fov_mm: [160.0, 160.0, 52.0]         # mm, size of the image (x, y, z)
+image_shape: [160, 160, 52]          # voxels (x, y, z)
+fov_radius_mm: 80.0                  # mm, radius of the cylindrical mask
+fov_half_height_mm: 0.0              # mm, half length of the mask along z; 0 = whole image
+
+# algorithm
+algorithm: osem                      # osem, or bsrem (OSEM with a prior)
+n_iterations: 10                     # passes over all events
+n_subsets: 8                         # subsets of the events per iteration
+prior: ""                            # bsrem only: relative_difference, or empty for none
+prior_strength: 0.005                # prior gradient / sensitivity, used when prior_beta is 0
+prior_beta: 0.0                      # strength of the prior given directly; 0 = from prior_strength
+prior_gamma: 2.0                     # edge preservation of the relative difference prior
+prior_delta: 1.0e-5                  # image units, avoids a division by zero in the prior
+
+# depth of interaction
+use_doi: true                        # place each end of a line at its measured depth
+n_doi_bins: 5                        # depth bins of the sensitivity
+interaction_depth_mm: 10.0           # mm from the front face; the depth used without DOI
+sens_all_doi_bins: true              # sensitivity: every pair of depth bins, with attenuation
+sens_doi_blur_fwhm_mm: 0.0           # mm, FWHM of a depth blur in the sensitivity; 0 = none
+sens_doi_blur_policy: drop           # blurred depth outside the crystal: drop or clip
+
+# resolution model
+psf_sigma_mm: 1.0                    # mm, sigma of the Gaussian image blur; 0 = none
+multiray: false                      # trace several rays per line of response
+multiray_spacing_mm: 0.0             # mm between those rays; 0 = crystal size / n_per_side
+multiray_n_per_side: 2               # that number squared is the number of rays
+
+# pairs of modules
+min_sector_gap: 2                    # module steps between the two ends of a line, at least (2: one module between)
+max_sector_gap: 0                    # at most, in the sensitivity only; 0 = no limit
+
+# other inputs
+sensitivity_path: data/pet/sensitivity/sens_160x160x52.h5  # or "uniform"
+randoms_path: ""                     # .npy of `metreco pet randoms`; empty = none
+init_image_path: ""                  # image to start from; empty = uniform
+
+# computation and output
+device: cuda                         # cuda, cpu or auto
+chunk_size: 5000000                  # lines per projector call (memory only)
+save_every: 2                        # iterations between saved images
+# A rerun replaces only the files listed in .metreco_run, which each run writes;
+# other files stay. A folder with files but without that list is refused.
+output_dir: data/pet/recons/my_reconstruction  # required

@@ -1,0 +1,28 @@
+# Reference PET reconstruction. Paths are relative to the repository root.
+# pet_listmode.h5 is read from a directory that holds no other .h5 file: put a
+# copy of it in an empty directory and give that directory as listmode_dir.
+listmode_dir: outputs/golden/pet_listmode
+n_files: 0
+
+fov_mm: [20.0, 20.0, 20.0]
+image_shape: [40, 40, 40]
+fov_radius_mm: 9.5
+fov_half_height_mm: 9.5
+
+algorithm: osem
+n_iterations: 2
+n_subsets: 4
+
+use_doi: true
+n_doi_bins: 5
+psf_sigma_mm: 0.4
+
+sensitivity_path: tests/golden/pet_sensitivity.h5
+randoms_path: ""
+min_sector_gap: 2
+
+device: cpu
+chunk_size: 5000000
+save_every: 1
+
+output_dir: outputs/golden/pet
