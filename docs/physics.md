@@ -37,8 +37,9 @@ The reference sigma is `energy_resolution` * 511 / 2.3548.
 | 3, split 1 + 2 | Coincidence with inter-crystal (IC) scatter on one side. |
 | 4, split 2 + 2 | Double IC coincidence. |
 
-CX candidates are also searched in bunches of three or more singles. An IC pair is reduced to
-one point (`ic_method`): the first interaction, chosen correctly with probability
+CX candidates are also searched in bunches of three or more singles; `cx_legacy_strict` leaves
+these out, which biases the sensitivity towards the edge of the field of view. An IC pair is
+reduced to one point (`ic_method`): the first interaction, chosen correctly with probability
 `ic_accuracy` (`probabilistic`), or the energy-weighted centroid (`centroid`).
 
 A CX event has the scatter vertex V1 and the absorption vertex V2, ordered correctly with
@@ -57,7 +58,20 @@ The relative difference prior sums over the 26 neighbours, weighted by 1/distanc
 $$R(x) = \sum_i \sum_{j \in N_i} w_{ij} \frac{(x_i - x_j)^2}{x_i + x_j + \gamma |x_i - x_j| + \delta}$$
 
 The penalty applied is $\beta R / 2$. A beta taken from software that uses $\beta R$ (for
-example STIR or SIRF) must be doubled.
+example STIR or SIRF) must be doubled. Voxels outside the mask count as neighbours of value 0.
+With `prior_beta: 0`, beta is `prior_strength` times the mean sensitivity divided by the mean
+prior gradient; the latter is averaged over the whole grid, so beta depends on the empty margin
+around the mask.
+
+With `multiray`, ray k joins grid point k of one crystal to grid point k of the other, each in
+the frame of its own module: for opposite modules the rays cross in the transaxial plane at
+mid-line, where only their axial offsets remain.
+
+The randoms are added to the forward projection as given, while a sensitivity with all depth
+bins and no DOI blur is weighted by the interaction probability of both crystals.
+
+On a GPU two runs of the same reconstruction, PET or Compton, need not be bit-identical: in our
+tests they differed by less than 1e-4, relative, in the voxels above 1/1000 of the peak.
 
 ### Sensitivity
 
@@ -69,7 +83,8 @@ $$w = e^{-\mu z_{lo}/\cos\theta} - e^{-\mu z_{hi}/\cos\theta}$$
 
 with $\mu$ = 0.0820 mm$^{-1}$ (LYSO at 511 keV), $\theta$ the angle to the crystal axis and
 $\cos\theta$ limited to at least 0.1. `sens_doi_blur_fwhm_mm` folds the DOI resolution into
-these weights.
+these weights, with the policies `drop` and `clip`; `truncate` of the extraction has no
+counterpart.
 
 ### Projector version
 
@@ -153,6 +168,15 @@ Other choices:
 | `energy_kernel: espace` | Residual and width expressed in energy. |
 | `cone_thickness: par` | Gaussian in distance from the cone, sigma = `width_factor` x voxel diagonal / 2, cut at `n_sigma` sigmas. Needs `doppler_calib: single_gauss`. |
 
+### Penalty and background
+
+Each subset update applies `beta` divided by the number of subsets, while the data term is
+scaled to all events: the effect of `beta` depends on `OSEM_n_subsets`. `penalty_relax` damps
+the whole update, also without a penalty.
+
+The `ml` estimate of the background starts practically at zero and grows by at most `max_ratio`
+in each iteration, so it can stay negligible in a run of ordinary length: use `fraction`.
+
 ### Doppler calibrations
 
 One calibration is valid for one source energy. Without `data.doppler_calib`, the one within
@@ -170,13 +194,16 @@ differs. For 364.49, 661.7, 909.15 and 1274.5 keV also set `resolutions.sigma_E_
 | `doppler_mixture_k4_909_12mod_dmin10_e573.npz` | 909.15 | 10 | 573.01 | 14.7 - 87.6 |
 | `doppler_mixture_k4_1274_12mod_dmin10_e898.npz` | 1274.5 | 10 | 898.43 | 10.4 - 87.6 |
 
-For another energy make one with [`metreco compton fit-doppler`](pipeline.md#4-compton).
+For another energy make one with
+[`metreco compton fit-doppler`](pipeline.md#doppler-calibration-for-a-new-source-energy). The fit
+uses the true positions, because the reconstruction adds the position errors itself, and computes
+the scattering angle with E1 + E2 of each event, not with `E0`.
 
 ### Sensitivity
 
 | `sensitivity_model` | Model |
 |---|---|
-| `crystal_lattice` (default) | Sum of the reconstruction kernel over all vertex pairs of one submodule (crystal centres times `n_depth` depths) and over scattering angles in steps of `sub_E`, with the cuts `d_min`, `E1_min`, `E1_max` and `ring_min` of the data. The angular cut is separate: set `sensitivity.lm_max_arm_sigma` to the value of `data.max_ARM_sigma`. Pairs are weighted by the second interaction (by default $\mu(E_2)/d^2$). The other submodules and heads follow by symmetry. |
+| `crystal_lattice` (default) | Sum of the reconstruction kernel over all vertex pairs of one submodule (crystal centres times `n_depth` depths) and over scattering angles in steps of `sub_E`, with the cuts `d_min`, `E1_min`, `E1_max` and `ring_min` of the data. The angular cut is separate: set `sensitivity.lm_max_arm_sigma` to the value of `data.max_ARM_sigma`. Deposits below `lm_min_e1_keV` are not counted: set it to the threshold of the extraction. Pairs are weighted by the second interaction (by default $\mu(E_2)/d^2$). The other submodules and heads follow by symmetry. |
 | `solid_angle` | Analytic integral over the camera volume with Klein-Nishina second hit. |
 | `solid_angle_maxim` | Geometric model of Maxim et al., Phys. Med. Biol. 61 (2016) 243, eq. 17. |
 

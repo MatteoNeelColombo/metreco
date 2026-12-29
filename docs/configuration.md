@@ -11,14 +11,11 @@ paths are relative to the directory where the command is run.
 | [Sinogram](#sinogram) | `metreco pet sinogram` |
 | [Compton](#compton) | `metreco compton sensitivity`, `metreco compton reconstruct` |
 
-Commented examples are in [`examples/`](../examples/).
-
-Command-line options override the config file.
+Commented examples are in [`examples/`](../examples/). Command-line options override the config
+file. Unknown keys and wrong values stop the command with a message; in a Compton config an
+unknown key only gives a warning.
 
 ## Simulation
-
-An unknown key or a value of the wrong type is an error (exit code 2). The exit code is 1 if
-any run failed, for example because of an unknown `source_type`.
 
 | Key | Type | Unit | Default | Meaning |
 |---|---|---|---|---|
@@ -34,15 +31,12 @@ any run failed, for example because of an unknown `source_type`.
 | `n_sectors` | int | - | 12 | Number of detector heads in the ring. |
 | `scanner_radius_mm` | float | mm | 110.0 | Distance from the axis to the centre of a head. |
 | `save_hits` | bool | - | false | Also write `*_hits.root` (needed for truth vertices). |
-| `seed` | int | - | null | Random seed. An integer is offset by the run number; null or `auto` draws one. The seed used is written to `{name}_{NN}_seed.txt`. |
+| `seed` | int | - | null | Random seed; the run number is added to it. null draws one, written to `{name}_{NN}_seed.txt`. |
 
-The keys `energy_resolution`, `energy_window_keV`, `timing_resolution_ns`,
-`coincidence_window_ns`, `doi_resolution_fwhm_mm`, `multiples_policy` and `save_raw_singles`
-are accepted and ignored: the detector response is applied by `metreco extract`.
+Accepted and ignored: `energy_resolution`, `energy_window_keV`, `timing_resolution_ns`,
+`coincidence_window_ns`, `doi_resolution_fwhm_mm`, `multiples_policy`, `save_raw_singles`.
 
-Options: `--run-id`, `--n-parallel`, `--n-runs`, and `--skip-existing` or `--overwrite`.
-Without one of the last two nothing runs if outputs of a selected run exist, see
-[pipeline](pipeline.md#1-simulation).
+Options: `--run-id`, `--n-parallel`, `--n-runs`, `--skip-existing`, `--overwrite`.
 
 ### Sources
 
@@ -65,13 +59,9 @@ Without one of the last two nothing runs if outputs of a selected run exist, see
 
 ## Extraction
 
-Every key of every section is required, and unknown keys and values of the wrong type are
-errors: an extraction is fully described by its file. `metreco extract --write-template extraction.yaml` writes a complete
-file with the values in the "Default" column (the value of the template, not a fallback).
-
-Values are range-checked. Fractions (`energy_resolution`, `photopeak_halfwidth`, `ic_accuracy`,
-`cx_vertex_order_accuracy`) are between 0 and 1: 0.12 means 12 %. `scanner_radius_mm` and
-`E_i_keV` are positive, `n_sectors` is at least 1, and the other numbers are not negative.
+All keys are required, except those in `advanced`. `metreco extract --write-template
+extraction.yaml` writes a complete file with the values in the "Default" column. Fractions are
+between 0 and 1: 0.12 means 12 %.
 
 ### Top level
 
@@ -129,7 +119,7 @@ Values are range-checked. Fractions (`energy_resolution`, `photopeak_halfwidth`,
 
 | Key | Type | Unit | Default | Meaning |
 |---|---|---|---|---|
-| `doi_out_of_crystal` | str | - | `drop` | Measured depth outside the crystal: `drop` (discard the bunch), `clip`, `truncate`. The PET sensitivity has no counterpart of `truncate`. |
+| `doi_out_of_crystal` | str | - | `drop` | Measured depth outside the crystal: `drop` (discard the bunch), `clip`, `truncate`. |
 | `cx_vertex_order_accuracy` | float | fraction | 1.0 | Probability that the scatter vertex of a CX event is correctly identified. |
 | `ic_method` | str | - | `probabilistic` | Inter-crystal scatter: `probabilistic`, `centroid`, `sc_only` (discard). |
 | `ic_accuracy` | float | fraction | 0.65 | For `probabilistic`: probability of choosing the first interaction correctly. |
@@ -141,21 +131,14 @@ Optional keys.
 
 | Key | Type | Unit | Default | Meaning |
 |---|---|---|---|---|
-| `cx_legacy_strict` | bool | - | false | Accept a CX event only if the bunch holds exactly two singles in the whole detector. Biases the sensitivity towards the edge of the field of view. |
+| `cx_legacy_strict` | bool | - | false | Accept a CX event only if the bunch holds exactly two singles in the whole detector. |
 | `cx_truth_vertices` | bool | - | false | Use the simulated true CX vertices instead of crystal positions. Needs `*_hits.root` (`save_hits`). |
 
-The analysis cuts on Compton events (`data.d_min`, `data.E1_max`) belong to the
-[Compton config](#data).
+The cuts on Compton events (`d_min`, `E1_max`) are in the [Compton config](#data).
 
-Option: `--n-workers` (at least 1).
+Option: `--n-workers`.
 
 ## PET
-
-An unknown key, a value of the wrong type and a value out of range are errors, reported before
-any output is touched. Numbers written as `1e-3` are accepted. Counts, sizes and
-`scanner_radius_mm` must be positive (`n_files`, `fov_radius_mm`, `fov_half_height_mm`,
-`psf_sigma_mm`, `interaction_depth_mm`, the sector gaps, `outer_sipm_layers`,
-`multiray_spacing_mm` and `sens_doi_blur_fwhm_mm` may be 0).
 
 ### Data and volume
 
@@ -165,10 +148,10 @@ any output is touched. Numbers written as `1e-3` are accepted. Counts, sizes and
 | `n_files` | int | - | 0 | Number of files to use; 0 means all. |
 | `fov_mm` | [x,y,z] | mm | [160, 160, 52] | Size of the image. |
 | `image_shape` | [nx,ny,nz] | voxels | [81, 81, 27] | Number of voxels. |
-| `fov_radius_mm` | float | mm | 80.0 | Radius of the cylindrical mask. With the default `fov_mm` the default leaves no margin to the edge of the image, see [Projector version](physics.md#projector-version). |
+| `fov_radius_mm` | float | mm | 80.0 | Radius of the cylindrical mask. Leave a [margin](physics.md#projector-version) to the edge of the image. |
 | `fov_half_height_mm` | float | mm | 0.0 | Axial half-height of the mask; 0 means no axial mask. |
-| `output_dir` | path | - | required by `reconstruct` | Output directory. The files of an earlier run in it, listed in `.metreco_run`, are **replaced**, see [pipeline](pipeline.md#output-directory-of-a-reconstruction). |
-| `save_every` | int | iterations | 1 | Save every n-th iteration; the last one is always saved. With BSREM the same rule covers the two warm-up iterations, where the second is always saved. |
+| `output_dir` | path | - | required by `reconstruct` | [Output directory](pipeline.md#output-directory-of-a-reconstruction). |
+| `save_every` | int | iterations | 1 | Save every n-th iteration; the last one is always saved. |
 | `init_image_path` | path | - | `""` | Starting image; empty means uniform. |
 
 ### Algorithm
@@ -178,53 +161,50 @@ any output is touched. Numbers written as `1e-3` are accepted. Counts, sizes and
 | `algorithm` | str | - | `osem` | `osem` or `bsrem`. |
 | `n_iterations` | int | - | 3 | Number of iterations. |
 | `n_subsets` | int | - | 12 | Ordered subsets. |
-| `prior` | str | - | `""` | `relative_difference` or empty; any other value is an error. Used by BSREM only (with `osem` a warning). |
-| `prior_strength` | float | - | 0.005 | Relative strength used to choose beta automatically when `prior_beta` is 0. The automatic beta divides by the prior gradient averaged over the whole grid, so it depends on the empty margin around the mask: set `prior_beta` to compare grids. |
-| `prior_beta` | float | - | 0.0 | Beta of the prior; a value above 0 is used as is. See [physics](physics.md#pet-reconstruction) for its convention. |
-| `prior_gamma` | float | - | 2.0 | Edge preservation of the relative difference prior. In this prior the voxels outside the mask, like those outside the grid, count as neighbours of value 0. |
+| `prior` | str | - | `""` | `relative_difference` or empty. Used by BSREM only. |
+| `prior_strength` | float | - | 0.005 | Relative strength used to choose beta when `prior_beta` is 0. |
+| `prior_beta` | float | - | 0.0 | Beta of the prior ([convention](physics.md#pet-reconstruction)). Set it to compare different grids. |
+| `prior_gamma` | float | - | 2.0 | Edge preservation of the prior. |
 | `prior_delta` | float | image units | 1e-5 | Stabiliser of the prior denominator. |
 
 ### Depth of interaction
 
 | Key | Type | Unit | Default | Meaning |
 |---|---|---|---|---|
-| `use_doi` | bool | - | true | Use the measured depth of each event. false also ignores end points stored in the listmode (a warning; an error for a listmode written by `bench-geometry correct`). |
+| `use_doi` | bool | - | true | Use the measured depth of each event. |
 | `n_doi_bins` | int | - | 5 | Depth bins of the sensitivity. |
-| `interaction_depth_mm` | float | mm | 10.0 | Depth used when `use_doi` is false, and by a sensitivity with a single depth. No effect on a sensitivity with all depth bins (a warning). |
-| `sens_all_doi_bins` | bool | - | true | With `use_doi`: compute the sensitivity over all pairs of depth bins. false: a single depth. |
-| `sens_doi_blur_fwhm_mm` | float | mm | 0.0 | DOI resolution folded into the depth weights of the sensitivity; 0 means off. Needs `use_doi` and all depth bins. |
-| `sens_doi_blur_policy` | str | - | `drop` | Treatment of blurred depths outside the crystal: `drop` or `clip`. Set it like `policy.doi_out_of_crystal` of the extraction. |
+| `interaction_depth_mm` | float | mm | 10.0 | Depth used when `use_doi` or `sens_all_doi_bins` is false. |
+| `sens_all_doi_bins` | bool | - | true | Compute the sensitivity over all pairs of depth bins. false: a single depth. |
+| `sens_doi_blur_fwhm_mm` | float | mm | 0.0 | DOI resolution folded into the sensitivity; 0 means off. |
+| `sens_doi_blur_policy` | str | - | `drop` | `drop` or `clip`, like `policy.doi_out_of_crystal` of the extraction. |
 
 ### Geometry
 
 | Key | Type | Unit | Default | Meaning |
 |---|---|---|---|---|
 | `n_sectors` | int | - | 12 | Number of detector heads (also called sectors). |
-| `scanner_radius_mm` | float | mm | 110.0 | Distance from the axis to the centre of a head. `reconstruct` warns when a listmode was written for another radius or number of crystals. |
+| `scanner_radius_mm` | float | mm | 110.0 | Distance from the axis to the centre of a head. |
 | `crystals_per_sector_trans` | int | - | 32 | Crystals across a head. |
 | `crystals_per_sector_axial` | int | - | 32 | Crystals along the axis in a head. |
 | `crystals_per_sipm_trans` | int | - | 2 | Crystals read by one SiPM, across. |
 | `crystals_per_sipm_axial` | int | - | 2 | Crystals read by one SiPM, axially. |
-| `outer_sipm_layers` | int | SiPM rings | 0 | Rings of SiPMs at the edge of each submodule that are switched off; their crystals are left out of the sensitivity. |
+| `outer_sipm_layers` | int | SiPM rings | 0 | Rings of SiPMs at the edge of each submodule that are switched off. |
 | `min_sector_gap` | int | sectors | 2 | Minimum circular distance between heads. `n_sectors // 2` keeps opposite heads only. |
 | `max_sector_gap` | int | sectors | 0 | Maximum distance; 0 means no limit. Restricts the sensitivity only. |
-
-Events that `max_sector_gap` or `outer_sipm_layers` leave out of the sensitivity are not
-dropped: a warning gives their number.
 
 ### Physics, projector, computing
 
 | Key | Type | Unit | Default | Meaning |
 |---|---|---|---|---|
 | `sensitivity_path` | path | - | required | Sensitivity image (`.h5` or `.npy`), or `uniform`. |
-| `randoms_path` | path | - | `""` | `.npy` with one value per event of the listmode files read, in their order (`metreco pet randoms`). The values are added to the forward projection as given; a sensitivity with all depth bins and no DOI blur is weighted by the interaction probability of both crystals. |
+| `randoms_path` | path | - | `""` | File of `metreco pet randoms`, made for the same listmodes. |
 | `psf_sigma_mm` | float | mm | 0.0 | Gaussian image-space resolution model; 0 means off. |
-| `multiray` | bool | - | false | Trace several rays per line of response. Ray k joins grid point k of one crystal to grid point k of the other, each in the frame of its own module: for opposite modules the rays cross in the transaxial plane at mid-line, where only their axial offsets remain. |
+| `multiray` | bool | - | false | Trace several rays per line of response. |
 | `multiray_n_per_side` | int | - | 2 | Rays per crystal side. |
 | `multiray_spacing_mm` | float | mm | 0.0 | Spacing of the rays; 0 means crystal size / `multiray_n_per_side`. |
-| `device` | str | - | `cuda` | `auto`, `cuda` or `cpu`. Which of them work depends on the [installed package](../README.md#installation). |
+| `device` | str | - | `cuda` | `auto`, `cuda` or `cpu`, according to the [installed package](../README.md#installation). |
 | `chunk_size` | int | events | 10000000 | Events per projector call; lower it if the GPU runs out of memory. |
-| `n_splits` | int | - | 1 | No effect (a warning). |
+| `n_splits` | int | - | 1 | No effect. |
 
 ### Extra keys
 
@@ -243,16 +223,13 @@ variants:
     output_dir: recons/bsrem
 ```
 
-The command-line options, and which of them replace the `sens_*`, multi-ray and depth keys,
-are listed in [pipeline](pipeline.md#3-pet).
+Options are listed in [pipeline](pipeline.md#3-pet).
 
 ## Sinogram
 
-`metreco pet sinogram -c sinogram.yaml` histograms a listmode into `(r, phi, z, dz)`. An
-unknown key, a wrong type or a value out of range (a `*_min_mm` not below its `*_max_mm`) is
-an error. A bin includes its lower edge; the last bin of an axis includes its upper edge too.
-The scanner keys must describe the scanner of the listmode. For the command-line options and
-the treatment of stored end points see [pipeline](pipeline.md#sinogram).
+`metreco pet sinogram -c sinogram.yaml` histograms a listmode into `(r, phi, z, dz)`. The
+scanner keys must describe the scanner of the listmode. Options are listed in
+[pipeline](pipeline.md#sinogram).
 
 | Key | Type | Unit | Default | Meaning |
 |---|---|---|---|---|
@@ -280,11 +257,6 @@ the treatment of stored end points see [pipeline](pipeline.md#sinogram).
 
 ## Compton
 
-An unknown key gives a warning in the log and is ignored; inside `scanner` it is an error.
-Missing keys and values of the wrong type or out of range are errors, reported before anything
-is computed. Of `second_hit` and `background` switched off, only `enabled` is checked. Numbers
-written as `1e-3` are accepted.
-
 ### Top level
 
 | Key | Type | Unit | Default | Meaning |
@@ -303,45 +275,30 @@ written as `1e-3` are accepted.
 | Key | Type | Unit | Default | Meaning |
 |---|---|---|---|---|
 | `file_name` | path | - | required | Compton listmode. |
-| `data_type` | str | - | - | Optional and not used: the listmode is always HDF5. |
-| `E0` | float | keV | required | Energy of the source photon, used for the scattering angle of every event. `fit-doppler` computes that angle with E1 + E2 of each event instead. |
-| `n_events` | int | events | required (or null) | Number of events used, counted after the `d_min`, `E1` and `ring_min` cuts and before the angular-resolution cut; null means all. |
-| `d_min` | float | mm | null | Minimum distance between the two vertices; 0 or null means off. |
+| `data_type` | str | - | - | Not used. |
+| `E0` | float | keV | required | Energy of the source photon. |
+| `n_events` | int | events | required (or null) | Number of events used, after the `d_min`, `E1` and `ring_min` cuts; null means all. |
+| `d_min` | float | mm | null | Minimum distance between the two vertices; null means off. Use at least 3 with listmodes of `metreco extract`. |
 | `E1_max` | float | keV | null | Maximum energy of the scatter deposit. |
 | `E1_min` | float | keV | null | Minimum energy of the scatter deposit. |
-| `ring_min` | int | crystals | null | Minimum transverse ring (Chebyshev distance of crystal indices) between the two crystals. Needs `crystal_pitch_mm`. |
-| `max_ARM_sigma` | float | rad | required by `reconstruct` | Discard events with a larger angular uncertainty (energy and position terms, evaluated at the origin of the coordinates; Doppler not included). 0 means no cut; null is accepted only with `n_best`. |
+| `ring_min` | int | crystals | null | Minimum transverse distance between the two crystals. Needs `crystal_pitch_mm`. |
+| `max_ARM_sigma` | float | rad | required by `reconstruct` | Discard events with a larger [angular uncertainty](physics.md#angular-resolution). 0 means no cut. |
 | `n_best` | int | events | null | Keep the n events with the smallest uncertainty; replaces `max_ARM_sigma`. |
 | `n_subsample` | int | events | null | Take the first n events after the cuts. |
-| `doppler_calib` | str | - | by `E0` | Path of a Doppler calibration, or `single_gauss`. Absent: the packaged calibration within 1.5 keV of `E0`, see [physics](physics.md#doppler-calibrations); for another energy the run stops unless a file or `single_gauss` is given. |
-
-The sensitivity cannot know two selections that were made before the reconstruction, so state
-them in `data`:
-
-* The listmode writer of `metreco extract` never writes vertex pairs closer than 3.0 mm: use a
-  `d_min` of at least 3.
-* The extraction drops deposits below `event.min_energy_keV`. The `crystal_lattice`
-  sensitivity starts at `sensitivity.lm_min_e1_keV`, and takes `data.E1_min` only when that
-  key is absent: set both to the extraction value, or set `E1_min` and leave `lm_min_e1_keV`
-  out. With a lower value of the key that applies, the sensitivity also counts deposits that
-  the extraction dropped. The examples set `lm_min_e1_keV: 0.0`.
+| `doppler_calib` | str | - | by `E0` | Path of a Doppler calibration, or `single_gauss`. Absent: the [packaged one](physics.md#doppler-calibrations) for `E0`. |
 
 ### resolutions
 
 | Key | Type | Unit | Default | Meaning |
 |---|---|---|---|---|
 | `sigma_E_keV` | float | keV | from `constants.yaml` | Energy sigma of a single. Required if `E0` has no entry there. |
-| `sigma_DOI_mm` | float | mm | 1.231 | DOI sigma (2.9 mm FWHM). The [extraction](#noise) template uses 3.0 mm FWHM, a sigma of 1.274 mm. |
+| `sigma_DOI_mm` | float | mm | 1.231 | DOI sigma (2.9 mm FWHM). |
 | `sigma_planar_mm` | float | mm | 0.462 | Transverse position sigma (pitch / sqrt(12)). |
 | `doppler_C_LSO` | float | - | 0.02294 | Width of the electron momentum profile, used with `single_gauss`. |
 
 `constants.yaml` is read from the directory of the config file if present, otherwise the
-packaged one. Its energy entries are 511, 600, 700, 800, 900, 909 and 1000 keV, matched on
-the exact value of `E0`. For any other `E0`, including the calibrated lines 364.49, 661.7,
-909.15 and 1274.5 keV, set `resolutions.sigma_E_keV`.
-
-The packaged energy sigma is 10 keV at 511 keV. The extraction template applies 12 keV to the
-singles of a cluster (`cluster_energy_sigma_keV`), which both vertices of a CX event are.
+packaged one. It has the energy sigma for `E0` = 511, 600, 700, 800, 900, 909 and 1000 keV; for
+any other `E0` set `resolutions.sigma_E_keV`.
 
 ### constants.yaml
 
@@ -355,17 +312,8 @@ singles of a cluster (`cluster_energy_sigma_keV`), which both vertices of a CX e
 
 ### scanner
 
-Ring of identical LYSO heads; the camera blocks are generated from it. The heads are those of
-the MET prototype: face 51.13 x 51.13 mm, crystal pitch 1.6 mm, 2 x 2 submodules of 16 x 16
-crystals. `scanner: {}` is the MET ring.
-
-Limits:
-
-* The `crystal_lattice` sensitivity needs `n_sectors: 12`. With another number of heads use a
-  `solid_angle` model.
-* Heads that would overlap are refused: the front face, at `scanner_radius_mm` minus half of
-  `crystal_length_mm`, must be at least 51.13 / 2 / tan(pi / `n_sectors`) from the axis
-  (95.4 mm for 12 heads).
+Ring of identical heads like those of the MET prototype. `scanner: {}` is the MET ring. With
+`n_sectors` other than 12 use a `solid_angle` sensitivity model.
 
 | Key | Type | Unit | Default | Meaning |
 |---|---|---|---|---|
@@ -379,7 +327,7 @@ Limits:
 |---|---|---|---|---|
 | `n_cameras` | int | - | required | Number of cameras. |
 | `common_attributes` | map | - | required | Properties shared by all cameras (next table). |
-| `position_N` (`position_0`, `position_1`, ...) | map | mm | required | One block per camera: `center` (entrance face), `Ox`, `Oy`, `Oz` (unit vectors). `Oz` points inwards, `Oz = -center / abs(center)`. To compute a sensitivity with several cameras they must be `position_0` turned about z in steps of 360 / `n_cameras` degrees, in any order; `crystal_lattice` also needs `position_0` on the +x axis. |
+| `position_N` (`position_0`, `position_1`, ...) | map | mm | required | One block per camera: `center` (entrance face), `Ox`, `Oy`, `Oz` (unit vectors; `Oz` points inwards). For a sensitivity the cameras must be evenly spaced around z; `crystal_lattice` also needs `position_0` on the +x axis. |
 
 `common_attributes`:
 
@@ -398,8 +346,8 @@ Limits:
 |---|---|---|---|---|
 | `volume_dimensions` | [x,y,z] | mm | required | Size of the image. |
 | `n_voxels` | [nx,ny,nz] | voxels | required | Number of voxels. |
-| `volume_centre` | [x,y,z] | mm | required | Centre of the image. The `crystal_lattice` sensitivity of the 12-head ring needs `[0, 0, 0]`, and equal size and number of voxels in x and y. The `solid_angle` models with several cameras need x = y = 0 and voxels of equal size in x and y; z is free. |
-| `mask_radius_mm` | float | mm | null | Radius of the cylindrical mask; null means the inscribed circle minus half a voxel. A sensitivity of several cameras rotates one camera to the others, which loses values beyond the last voxel centre: a larger radius that reaches such voxels is refused when the sensitivity is computed. Up to half the shorter transverse side minus half a voxel it is always accepted. |
+| `volume_centre` | [x,y,z] | mm | required | Centre of the image. For a sensitivity: x = y = 0 and equal voxel size in x and y; `crystal_lattice` also needs z = 0 and `n_voxels` equal in x and y. |
+| `mask_radius_mm` | float | mm | null | Radius of the cylindrical mask; null means the inscribed circle minus half a voxel. |
 
 ### sensitivity
 
@@ -409,13 +357,13 @@ Limits:
 | `save_dir` | path | - | required | Output directory. |
 | `file_name` | str | - | required (or null) | Output file name; null means automatic. |
 | `sub_E` | float | degrees | required for `crystal_lattice` | Step of the scattering angle. |
-| `d_min` | float | mm | `data.d_min` | Cuts of the `crystal_lattice` sensitivity (the `solid_angle` models apply none). |
+| `d_min` | float | mm | `data.d_min` | Cuts of the `crystal_lattice` sensitivity. |
 | `E1_max` | float | keV | `data.E1_max` | |
 | `ring_min` | int | crystals | `data.ring_min` | |
-| `lm_min_e1_keV` | float | keV | `data.E1_min`, else 0 | Lower limit of the scatter deposit. (`E1_min` is not accepted here.) |
-| `lm_max_arm_sigma` | float | rad | 0.0 | Angular-uncertainty cut of the sensitivity; 0 means no cut. Not taken from `data.max_ARM_sigma`: set it to the same value. |
+| `lm_min_e1_keV` | float | keV | `data.E1_min`, else 0 | Lower limit of the scatter deposit; `event.min_energy_keV` of the extraction. |
+| `lm_max_arm_sigma` | float | rad | 0.0 | Set it to the value of `data.max_ARM_sigma`; 0 means no cut. |
 | `doppler_calib` | str | - | `data.doppler_calib` | Doppler calibration. |
-| `selection_eff` | path | - | null | Optional `.npz` with a selection efficiency, which weights the synthetic events of the `crystal_lattice` sensitivity. Keys: `beta_range_deg` (two values; the scattering angle is clipped to them), `c_logeff` (polynomial coefficients, highest power first, of the logarithm of the efficiency in the angle in degrees), `cut_deg` (only written to the log). The efficiency is limited to 1e-6 to 1. |
+| `selection_eff` | path | - | null | `.npz` with a selection efficiency for `crystal_lattice`: `beta_range_deg` (two values), `c_logeff` (polynomial of the logarithm of the efficiency in the angle in degrees, highest power first), `cut_deg` (only logged). |
 | `lattice` | map | - | see below | `crystal_lattice` sampling. |
 | `second_hit` | map | - | see below | Weight of the second interaction. |
 | `sub_N` | [3 int] | - | required (`solid_angle*`) | Sub-elements of a camera. |
@@ -432,8 +380,6 @@ Limits:
 | `second_hit.solid_angle_power` | float | - | 2 | Power of the inverse vertex distance. |
 | `second_hit.path_attenuation` | bool | - | false | Attenuation along the path between the vertices. |
 | `second_hit.photoelectric` | bool | - | false | Weight by the photoelectric cross section only. |
-
-In the table above `lattice.n_depth` means key `n_depth` inside `lattice`, and so on:
 
 ```yaml
 sensitivity:
@@ -452,7 +398,7 @@ sensitivity:
 | `first_iter` | int | - | required | First iteration. Above 0: resume from the image of the previous one. |
 | `last_iter` | int | - | required | Last iteration, **included**: 0 to 20 is 21 iterations. Not below `first_iter`. |
 | `save_every` | int | iterations | required | Save every n-th iteration. |
-| `OSEM_n_subsets` | int | - | required | Ordered subsets (unless `OSEM_subset_schedule` is given). Not more than the events left after the cuts. |
+| `OSEM_n_subsets` | int | - | required | Ordered subsets (unless `OSEM_subset_schedule` is given). |
 | `OSEM_subset_schedule` | list | - | - | `[[iteration, n_subsets], ...]`, with an entry at or before `first_iter`. |
 | `batch_size` | int | events | required | Events per GPU batch. |
 | `cone_thickness` | str | - | required | `arm` (Gaussian in angle) or `par` (fixed width in mm). |
@@ -460,10 +406,10 @@ sensitivity:
 | `sensitivity_file` | path | - | required with `use_sensitivity` | `.h5`, `.npy`, `.pt` or `.raw`. |
 | `save_dir` | path | - | required | Output directory. |
 | `save_file` | str | - | null | Name of the run sub-directory; null means automatic. |
-| `algorithm` | str | - | `osem` | `osem` or `mlem`. `mlem` is OSEM with 1 subset: more subsets are an error. |
-| `doppler_calib` | str | - | - | Label of the run directory only; the kernel is set by `data.doppler_calib`. |
+| `algorithm` | str | - | `osem` | `osem`, or `mlem` (1 subset). |
+| `doppler_calib` | str | - | - | Label in the name of the run directory. The calibration is `data.doppler_calib`. |
 | `gamma` | float | - | 1.0 | Damping of the OSEM step. |
-| `forward_model` | map | - | 0, 2, true | Give all three keys: `cos_power`, `rho_power`, `first_hit_attenuation`. Without the block: 0, 2, true. |
+| `forward_model` | map | - | 0, 2, true | `cos_power`, `rho_power`, `first_hit_attenuation` ([kernel](physics.md#kernel)). Give all three. |
 | `model` | str | - | - | Deprecated preset: `cos0rho0`, `cos0rho2`, `cos1rho2`, `cos1rho3`, `cos0rho2attn`. Not together with `forward_model`. |
 | `use_attenuation` | bool | - | true | Attenuation factor of `model`. |
 | `maximum_cone_thickness` | float | rad | pi | Truncation of the cone (`arm` only). |
@@ -474,13 +420,13 @@ sensitivity:
 | `width_factor` | float | - | required (`par`) | Cone sigma = `width_factor` x voxel diagonal / 2. `par` also needs `data.doppler_calib: single_gauss`. |
 | `n_sigma` | float | - | required (`par`) | Cut of the cone in sigmas. |
 | `proj_impl` | str | - | `matmul` | Projector implementation: `matmul` or `eager`. |
-| `penalty` | str | - | null | `quadratic` (`quad`, `fessler`) or `rdp` (`relative_difference`, `nuyts`); null or `none` means off; any other value is an error. |
-| `beta` | float | - | 0 | Strength of the penalty. Each subset update applies `beta` divided by the number of subsets, while the data term is scaled to all events: the effect of `beta` depends on `OSEM_n_subsets`. |
+| `penalty` | str | - | null | `quadratic` (`quad`, `fessler`) or `rdp` (`relative_difference`, `nuyts`); null means off. |
+| `beta` | float | - | 0 | Strength of the [penalty](physics.md#penalty-and-background). |
 | `penalty_gamma` | float | - | 2 | Edge preservation of `rdp`. |
 | `penalty_epsilon` | float | - | 0 | Stabiliser of `rdp`. |
 | `penalty_precond` | bool | - | true | Preconditioned penalty step. |
-| `penalty_relax` | float | - | 0 | Relaxation: in iteration n (counted from 0) the step is `gamma` / (1 + `penalty_relax` n). It damps the whole update, also without a penalty. |
-| `sieve_sigma_mm` | - | - | - | Not supported: the run stops. |
+| `penalty_relax` | float | - | 0 | Relaxation: the step of iteration n is `gamma` / (1 + `penalty_relax` n). |
+| `sieve_sigma_mm` | - | - | - | Not supported. |
 | `tv` | bool | - | false | Total variation step. Needs `alpha_tv` above 0. |
 | `alpha_tv` | float | - | 0.0 | Strength of the TV step. |
 | `n_tv_iter` | int | - | 50 | Iterations of the TV step. |
@@ -491,7 +437,7 @@ sensitivity:
 | Key | Type | Unit | Default | Meaning |
 |---|---|---|---|---|
 | `enabled` | bool | - | false | Add a background term to the forward model. |
-| `mode` | str | - | `fraction` | `fraction` (fixed share) or `ml` (estimated). Use `fraction`: the `ml` estimate starts practically at zero and grows by at most `max_ratio` in each iteration, so it can stay negligible in a run of ordinary length. |
+| `mode` | str | - | `fraction` | `fraction` (fixed share) or `ml` (estimated). [Use `fraction`](physics.md#penalty-and-background). |
 | `fraction` | float | - | 0.05 | Background share in `fraction` mode. |
 | `warmup_iters` | int | - | 10 | Iterations before the term is estimated. |
 | `shape` | str | - | `const` | `const`, `kernel_peak`, `mix_k_wide`. |
@@ -499,6 +445,4 @@ sensitivity:
 | `gamma_scale` | float | - | 1.0 | Scale of the update step. |
 | `max_ratio` | float | - | 2.0 | Upper bound of the update ratio. |
 
-Options of `metreco compton reconstruct` and `metreco compton sensitivity`:
-`--device auto|cuda|mps|cpu` (default `auto`) and `-v`. Only `reconstruct` has
-`--allow-sens-mismatch`. See [pipeline](pipeline.md#4-compton).
+Options are listed in [pipeline](pipeline.md#4-compton).

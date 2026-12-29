@@ -49,9 +49,7 @@ with h5py.File("image.h5") as f:
     image = f["volume"][:]
 ```
 
-A sensitivity image has the same layout and records the settings it was computed with
-(PET: the attributes `prov.*` of the dataset `volume`; Compton: the attributes of the group
-`provenance`).
+A sensitivity image has the same layout and also records its settings.
 
 ## Other files
 
@@ -62,5 +60,4 @@ A sensitivity image has the same layout and records the settings it was computed
 | sinogram `.h5` | Dataset `sinogram` (r, phi, z, dz) and `bin_edges_r`, `bin_edges_phi`, `bin_edges_z`, `bin_edges_dz`. |
 | `.npz` calibration | [Doppler mixture](physics.md#doppler-calibrations). |
 
-Extraction outputs record their config in the attributes `extraction_config_yaml`,
-`extraction_config_resolved_yaml`, `extraction_config_path` and `metreco_version`.
+Extraction outputs hold their config in the attribute `extraction_config_yaml`.

@@ -1,38 +1,27 @@
 # PET reconstruction of bench data
 
-The bench has two detector heads facing each other. One of them may swing around the other on
-an arm. The source sits on a plate that rotates between acquisitions. Data taken on it go
-through three steps.
+The bench has two heads facing each other, one of which can swing on an arm, and a source on a
+rotating plate. The listmodes come from `listmode_pet_generator` of the `moduleanalysis`
+repository (CERN GitLab, access required).
 
-**Prerequisite:** access to the `moduleanalysis` repository (CERN GitLab), which holds the
-module calibration and the listmode writer. It is not part of metreco.
+## 1. Listmodes
 
-## 1. Listmode from the calibrated data
-
-Run `listmode_pet_generator` of `moduleanalysis` once per ROOT file, that is once per position.
-Name the listmodes `arm_A_plate_P.h5` or `plate_P.h5` (arm 180), with the angles in degrees.
-The crystal numbers of these files place the two
-heads on a ring of 12 sectors turned by the plate angle: the fixed head on sector P/30, the other
-on sector (P + A)/30. Angles are multiples of 30 degrees. All acquisitions must last equally
-long.
+Run `listmode_pet_generator` once per position. Name the files `arm_A_plate_P.h5`, or
+`plate_P.h5` for arm 180, with the angles in degrees (multiples of 30). All acquisitions must
+last equally long.
 
 ## 2. Geometry correction
 
-That ring is exact only if the plate axis passes through the centre between the heads, the plate
-turns in the assumed sense and the arm turns about the same centre. `bench-geometry` measures
-this from the data and corrects the events. It assumes heads of 32 x 16 crystals and a scanner
-radius of 111.0 mm (crystal faces at 101 mm); these are not options.
-
-Both actions check the listmodes first: the depths of both photons must be there (for `correct`
-also their energies), one value per event, and the crystal numbers must fit the two heads.
+Find the plate axis and the sense of rotation:
 
 ```
 metreco pet bench-geometry locate LISTMODE_DIR
 ```
 
-prints where the source is for each file, the plate axis, the sense of rotation, the options for
-arms other than 180, and the next command. The source must not sit on the plate axis. The axis
-belongs to the bench: it can be measured with one source and used for another acquisition.
+It prints them with the next command to run. The source must not sit on the plate axis. The axis
+found with one source can be used for other acquisitions on the same bench.
+
+Then correct the events and compute the sensitivity:
 
 ```
 metreco pet bench-geometry correct LISTMODE_DIR --C X Y --s 1 \
@@ -41,7 +30,7 @@ metreco pet bench-geometry correct LISTMODE_DIR --C X Y --s 1 \
 
 | `locate` option | Default | Meaning |
 |---|---|---|
-| `--min-events` | 2000 | Files with fewer events are listed but not fitted. |
+| `--min-events` | 2000 | Files with fewer events are not fitted. |
 | `--doi-bins` | 10 | Depth bins. |
 
 | `correct` option | Default | Meaning |
@@ -54,18 +43,13 @@ metreco pet bench-geometry correct LISTMODE_DIR --C X Y --s 1 \
 | `--arm-true NOMINAL=TRUE` | none | Angle that the moving head really reached, for example `150=151.0`. |
 | `--Ca X Y` | 0 0 | Pivot of the arm (mm). Use either this or `--arm-true`. |
 | `--sa` | 1 | `-1`: the arm turns the opposite way (not verified on data). |
-| `--image-shape`, `--fov-mm` | 120 120 51 | Grid of the sensitivity, as in the reconstruction. |
+| `--image-shape`, `--fov-mm` | 120 120 51 | Grid of the sensitivity. |
 | `--fov-radius`, `--fov-half-height` | 30, 10 | Mask of the sensitivity (mm); half height 0 means none. |
-| `--psf` | 1.0 | Image-space PSF sigma (mm), as in the reconstruction. |
+| `--psf` | 1.0 | Image-space PSF sigma (mm). |
 | `--outer` | 1 | Switched-off rings of SiPMs at the submodule edges. |
 | `--doi-bins` | 10 | Depth bins. |
 | `--fixed-depth` | off | Ignore the DOI: every end point at this depth (mm). |
-| `--device` | `cuda` | `auto`, `cuda` or `cpu` (needs the CPU package of the projector). |
-
-`corrected/corrected.h5` holds, for every event, the crystals, depths, energies and the two
-corrected end points in the frame of the plate. Its attribute `bench_geometry` records the
-correction. The sensitivity records the same note, the projector version and its own settings,
-in a form the reconstruction cannot compare with a config.
+| `--device` | `cuda` | `auto`, `cuda` or `cpu`. |
 
 ## 3. Reconstruction
 
@@ -74,11 +58,9 @@ metreco pet reconstruct -c pet_real_data.yaml
 ```
 
 Start from [`examples/pet_real_data.yaml`](../examples/pet_real_data.yaml). Set `listmode_dir`
-to the `--out-dir` of step 2 and `sensitivity_path` to `--sens-out`.
+to `--out-dir` and `sensitivity_path` to `--sens-out`.
 
-These keys must equal what `correct` used to compute the sensitivity. Only the number of voxels
-is checked, so a difference in another one goes unnoticed. Their config defaults differ from
-those of `correct`.
+**These keys must equal the options given to `correct`: a difference is not detected.**
 
 | Key | `correct` option | Default of `correct` |
 |---|---|---|
@@ -92,11 +74,11 @@ those of `correct`.
 
 Also set:
 
-| Key | Value | Reason |
-|---|---|---|
-| `scanner_radius_mm` | 111.0 | The radius of step 2. |
-| `crystals_per_sector_axial` | 16 | The bench heads have 16 crystals along the axis. |
-| `min_sector_gap` | 6 | Two opposite heads (arm angle 180). Use 5 if arm angles 150 or 210 are included. |
-| `use_doi` | true | Required to use the corrected end points, also after `--fixed-depth`. |
+| Key | Value |
+|---|---|
+| `scanner_radius_mm` | 111.0 |
+| `crystals_per_sector_axial` | 16 |
+| `min_sector_gap` | 6, or 5 if arm angles 150 or 210 are included |
+| `use_doi` | true, also after `--fixed-depth` |
 
-The reconstruction warns that the sensitivity cannot be verified.
+The reconstruction warns that the sensitivity cannot be verified: this is expected.
