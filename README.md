@@ -8,18 +8,6 @@ extraction, list-mode OSEM/BSREM for PET, list-mode OSEM for Compton events.
 
 ![Quickstart images](https://raw.githubusercontent.com/MatteoNeelColombo/metreco/main/docs/img/quickstart.png)
 
-## Terms
-
-| Term | Meaning |
-|---|---|
-| list mode | A file with one row per event, not a histogram. |
-| SC | Single-crystal coincidence: each 511 keV photon gives one signal. |
-| IC | Inter-crystal scatter: a photon of a coincidence gives signals in two crystals. |
-| CX | Compton event: one photon scatters in a crystal and is absorbed in another. It constrains the source to a cone. |
-| DOI | Depth of interaction along the crystal. |
-| ARM | Angular resolution measure: the error of the opening angle of a Compton cone. |
-| second hit | The absorption vertex of a CX event, after the scatter. |
-
 ## Pipeline
 
 ```
@@ -112,16 +100,6 @@ Example configs are in [`examples/`](https://github.com/MatteoNeelColombo/metrec
 | [Physics](https://github.com/MatteoNeelColombo/metreco/blob/main/docs/physics.md) | Models, approximations, calibrations. |
 | [Real data](https://github.com/MatteoNeelColombo/metreco/blob/main/docs/real_data.md) | PET reconstruction of bench data. |
 
-## Known limits
-
-* Geometry: the default Compton sensitivity model (`crystal_lattice`) supports only the 12-head
-  MET ring.
-* PET images have no attenuation, scatter or normalisation correction.
-* Compton images are in arbitrary units.
-* Tested on Linux x86-64 only.
-
-More in [Physics](https://github.com/MatteoNeelColombo/metreco/blob/main/docs/physics.md).
-
 ## Citation
 
 See [`CITATION.cff`](https://github.com/MatteoNeelColombo/metreco/blob/main/CITATION.cff). Authors: Matteo Neel Colombo and Luca Presotto,
@@ -139,11 +117,3 @@ University of Milano-Bicocca. Questions and bugs: the
 ## License
 
 MIT, see [`LICENSE`](https://github.com/MatteoNeelColombo/metreco/blob/main/LICENSE).
-
-## For developers
-
-The version is written in `src/metreco/__init__.py`; give `version` in `CITATION.cff` the same
-numbers, without a suffix such as `rc1`. A release is the tag `v<version>`: the release
-workflow runs the tests, builds the package, checks that the tag matches and publishes it: a
-final version (`X.Y.Z`) to PyPI, a pre-release (`a`, `b`, `rc`, `dev`) to TestPyPI only. Both
-indexes must trust the workflow (trusted publishing, environments `testpypi` and `pypi`).
