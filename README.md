@@ -12,25 +12,34 @@ metreco simulate  ->  metreco extract  ->  metreco pet reconstruct      ->  metr
 
 ## Installation
 
-Python 3.12, 3.13 or 3.14 on Linux.
+Linux, with Python 3.12, 3.13 or 3.14.
 
-| Machine | Command |
-|---|---|
-| NVIDIA GPU, driver 580 or newer | `pip install "metreco[cuda13]"` |
-| NVIDIA GPU, older driver | `pip install "metreco[cuda12]"`, after a CUDA 12 build of [PyTorch](https://pytorch.org/get-started/locally/) |
-| No GPU | `pip install "metreco[cpu]"`, and `device: cpu` in the PET configs |
+1. Create an environment:
 
-`nvidia-smi` prints the driver version. To change from one extra to another, first uninstall
-the projector (`pip uninstall parallelproj-core-cuda13`).
+   ```
+   conda create -n metreco python=3.12
+   conda activate metreco
+   ```
 
-To simulate, add the `sim` extra: `pip install "metreco[cuda13,sim]"` (Ubuntu 22.04 or later).
+2. Install metreco with the command for your machine (`nvidia-smi` prints the driver version):
 
-With conda, [`environment.yml`](https://github.com/MatteoNeelColombo/metreco/blob/main/environment.yml) installs `cuda13` and `sim`:
+   ```
+   pip install "metreco[cuda13]"    # NVIDIA GPU, driver 580 or newer
+   pip install "metreco[cuda12]"    # NVIDIA GPU, older driver
+   pip install "metreco[cpu]"       # no GPU
+   ```
 
-```
-conda env create -f environment.yml
-conda activate metreco
-```
+   For `cuda12`, first install a CUDA 12 build of [PyTorch](https://pytorch.org/get-started/locally/).
+
+3. Check the installation:
+
+   ```
+   metreco --version
+   ```
+
+Without a GPU set `device: cpu` in the PET configs. To run simulations add `sim`, for example
+`pip install "metreco[cuda13,sim]"` (Ubuntu 22.04 or later). To change from one command to
+another, first uninstall the projector, for example `pip uninstall parallelproj-core-cuda13`.
 
 ## Quickstart
 
